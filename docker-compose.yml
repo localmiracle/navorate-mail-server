@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  navorate-mail:
+    build: .
+    container_name: navorate-mail-server
+    ports:
+      - "8080:8080"
+      - "25:25"
+    environment:
+      - SMTP_DOMAIN=navorate.com
+      - MAIN_MAIL=main@navorate.com
+      - SERVER_PORT=8080
+      - SMTP_PORT=25
+      - DB_PATH=/app/data/mail.db
+    volumes:
+      - mail_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  nginx:
+    image: nginx:alpine
+    container_name: navorate-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - navorate-mail
+    restart: unless-stopped
+
+volumes:
+  mail_data:
+    driver: local
